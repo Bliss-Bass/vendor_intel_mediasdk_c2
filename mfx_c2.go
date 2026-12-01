@@ -76,8 +76,20 @@ func mfxCcDefaults(ctx android.LoadHookContext) {
 
     var androidVersion string
     platformVersion := ctx.AConfig().PlatformVersionName()
+    sdk := ctx.AConfig().PlatformSdkVersion().FinalOrFutureInt()
 
     switch {
+    case sdk >= 34 || matchWhole("14|14.*|U.*|15|15.*|V.*|16|16.*|17|17.*|CP2A.*", platformVersion):
+        // Android 14+ share the MFX_U config surface used by Celadon oneVPL.
+        androidVersion = "MFX_U"
+    case matchWhole("13|13.*|T.*", platformVersion):
+        androidVersion = "MFX_T"
+    case matchWhole("12|12.*|S", platformVersion):
+        androidVersion = "MFX_S"
+    case matchWhole("11|11.*|R", platformVersion):
+        androidVersion = "MFX_R"
+    case matchWhole("10|10.*|Q", platformVersion):
+        androidVersion = "MFX_Q"
     case matchWhole("9|9.*|P", platformVersion):
         androidVersion = "MFX_P"
     case matchWhole("8.*|O", platformVersion):
@@ -92,6 +104,8 @@ func mfxCcDefaults(ctx android.LoadHookContext) {
         androidVersion = "MFX_MM"
     case matchWhole("5.*|L", platformVersion):
         androidVersion = "MFX_LD"
+    default:
+        androidVersion = "MFX_U"
     }
 
     p.Cflags = append(p.Cflags, "-DMFX_ANDROID_VERSION=" + androidVersion)
