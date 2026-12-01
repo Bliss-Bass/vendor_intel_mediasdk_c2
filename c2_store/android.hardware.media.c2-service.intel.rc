@@ -1,7 +1,10 @@
+# Bass: disabled by default; init_hal_media starts this only on supported i915/xe
+# (or when INTEL_C2=1). Keeps AMD/virtio on ffmpeg-codec2 without a failing Intel store.
 service hardware-intel-media-c2-hal /vendor/bin/hw/android.hardware.media.c2-service.intel
     class hal
     user mediacodec
     group camera mediadrm drmrpc
     ioprio rt 4
     task_profiles ProcessCapacityHigh
+    disabled
 
