@@ -998,7 +998,13 @@ mfxStatus MfxC2DecoderComponent::InitSession()
     }
 
     cfgVal[1].Type = MFX_VARIANT_TYPE_U32;
-    cfgVal[1].Data.U32 = MFX_VERSION;
+    // oneVPL expects packed Major|Minor in Version (not MFX_VERSION=major*1000+minor).
+    {
+        mfxVersion req = {};
+        req.Major = MFX_VERSION_MAJOR;
+        req.Minor = MFX_VERSION_MINOR;
+        cfgVal[1].Data.U32 = req.Version;
+    }
     mfx_res = MFXSetConfigFilterProperty(cfg[1], (const mfxU8 *) "mfxImplDescription.ApiVersion.Version", cfgVal[1]);
     if (MFX_ERR_NONE != mfx_res) {
         ALOGE("Failed to add an additional MFX configuration (%d)", mfx_res);
@@ -1006,9 +1012,8 @@ mfxStatus MfxC2DecoderComponent::InitSession()
         return MFX_ERR_UNKNOWN;
     }
 
-    while (1) {
+    for (uint32_t idx = 0; ; idx++) {
         /* Enumerate all implementations */
-        uint32_t idx = 0;
         mfxImplDescription *idesc;
         mfx_res = MFXEnumImplementations(m_mfxLoader, idx, MFX_IMPLCAPS_IMPLDESCSTRUCTURE, (mfxHDL *)&idesc);
 
@@ -1018,7 +1023,6 @@ mfxStatus MfxC2DecoderComponent::InitSession()
         }
         else if (MFX_ERR_NONE != mfx_res) {
             /*implementation found, but requested query format is not supported*/
-            idx++;
             continue;
         }
         MFX_LOG_INFO("%s. Idx = %d. ApiVersion: %d.%d. Implementation type: %s. AccelerationMode via: %d",
@@ -1032,8 +1036,6 @@ mfxStatus MfxC2DecoderComponent::InitSession()
 
         if (MFX_ERR_NONE == mfx_res)
             break;
-
-        idx++;
     }
 
     if (MFX_ERR_NONE != mfx_res)
